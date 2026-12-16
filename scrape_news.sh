@@ -20,8 +20,8 @@ for link in $links; do
         echo "-"      
     else
           echo -n "Netanyahu, $Netanyahu_count, "
-          echo -n "Gantz, $Gantz_count"
+          echo -n "Gantz, $Gantz_count, "
           echo -n "Bennett, $Bennett_count, "
-          echo "Peretz, $Peretz_count, "
+          echo "Peretz, $Peretz_count"
      fi
 done
