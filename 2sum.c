@@ -11,10 +11,8 @@ int main() {
 	int nums[MAX_ARRAY_SIZE] = {0};
 	int array_size = 0;
 
-	printf("enter the target value: ");
 	scanf("%d", &target); //get the target number from the user
 
-	printf("enter you numbers: ");
 	//get the list of numbers from the user:
 	while (scanf("%d", &nums[array_size++]) == 1);
 	array_size--;
