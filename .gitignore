@@ -1,2 +1,3 @@
 **/dist/**
+**/submit.sh
 !**/dist/.gitkeep
