@@ -1,11 +1,8 @@
 #!/bin/bash
-links=$(grep -oE 'https://www.ynetnews.com/article/[a-zA-Z0-9]*' 3082 \
-| sort -u)
+links=$(wget -qO- "https://www.ynetnews.com/category/3082" | \
+    grep -oE 'https://www\.ynetnews\.com/article/[a-zA-Z0-9]+' | \
+    sort -u)
 echo "$links" | wc -l
-Netanyahu_count=0
-Peretz_count=0
-Bennett_count=0
-Gantz_count=0
 for link in $links; do
     echo -n "$link, "
     article=$(wget -qO- "$link")
