@@ -7,16 +7,15 @@ void print_median(int *histogram, int num_of_grades);
 int main(int argc, char *argv[])
 {
 
-    char *path;
-    size_t fsize =100;
-    if (argc >= 2 && argv[1] != "-") {
-        path = argv[1];
-    } else {     
-        getline(&path, &fsize, stdin);
-        path[strlen(path) - 1] = '\0'; // remove the newline character
-    }
+    FILE *file = stdin;
 
-    FILE *file = fopen(path, "r");
+    if (argc >= 2 && strcmp(argv[1], "-") != 0) {
+        file = fopen(argv[1], "r");
+
+        if (file == NULL) {
+            return 1;
+        }
+    }
 
     int num_of_grades = 0;
     int histogram[101] = {0}; // Initialize histogram array to 0
