@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 int err(int line , FILE *file, char *message);
 void print_median(int *histogram, int num_of_grades);
 
@@ -7,7 +8,7 @@ int main(int argc, char *argv[])
 {
 
     char *path;
-    int fsize =100;
+    size_t fsize =100;
     if (argc >= 2 && argv[1] != "-") {
         path = argv[1];
     } else {     
