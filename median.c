@@ -20,7 +20,7 @@ int main(int argc, char *argv[]) {
     int num_of_grades = 0;
     int digits = 0;
     int c = 0;
-    char message[5] = {0};
+    char message[6] = {0};
     int grade = 0;
     int line = 1;
 
@@ -37,8 +37,8 @@ int main(int argc, char *argv[]) {
         if(c == '\n') {
             line++;
             if(digits == 0) {
-                fseek(file, -1, SEEK_CUR); 
-                return err(file, line-1, ":Empty line"); //empty line
+                ungetc(c, file);
+                return err(file, line-1, ""); //empty line
             }
             histogram[grade]++;
             num_of_grades++;
@@ -72,7 +72,7 @@ int main(int argc, char *argv[]) {
 
 int err(FILE *file, int line, char *message) {
     fprintf(stderr, "Error at line %d: invalid input %s", line, message);
-    char c = 0;
+    int c = 0;
     while((c = fgetc(file)) != EOF && c != '\n') {
         fprintf(stderr, "%c", c);
     }
@@ -87,7 +87,7 @@ void mid_print(int *histogram, int num_of_grades) {
     int count = 0;
     for (int i = 0; i < 101; i++) {
         count += histogram[i];
-        if (count > num_of_grades / 2) {
+        if (count >= (num_of_grades / 2 + num_of_grades % 2)) {
             printf("%d\n", i);
             break;
         }
