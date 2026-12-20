@@ -1,108 +1,96 @@
-/*
- * AI-generated test implementation.
- * This code was generated solely to test the automated
- * testing system of the course.
- * It is not my original solution and is not intended
- * to be submitted as my homework solution.
- */
-
-#define _POSIX_C_SOURCE 200809L
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <errno.h>
-#include <sys/types.h>
 
-int main(int argc, char *argv[])
-{
+int err(FILE *file, int line, char *message);
+void mid_print(int *histogram, int num_of_grades);
+
+int main(int argc, char *argv[]) {
+
     FILE *file = stdin;
 
-    /* Open the input file if necessary */
-    if (argc == 2 && strcmp(argv[1], "-") != 0) {
+    if (argc >= 2 && strcmp(argv[1], "-") != 0) {
         file = fopen(argv[1], "r");
-
         if (file == NULL) {
             return 1;
         }
     }
 
-    size_t histogram[101] = {0};
-    size_t num_of_grades = 0;
-    size_t line_number = 0;
+    int histogram[101] = {0}; 
+    int num_of_grades = 0;
+    int digits = 0;
+    int c = 0;
+    char message[5] = {0};
+    int grade = 0;
+    int line = 1;
 
-    char *line = NULL;
-    size_t capacity = 0;
-    ssize_t length;
+    while(c != EOF) {
+        c = fgetc(file);
 
-    /* Read and validate each line */
-    while ((length = getline(&line, &capacity, file)) != -1) {
-
-        line_number++;
-
-        /* Remove the newline character */
-        if (length > 0 && line[length - 1] == '\n') {
-            line[--length] = '\0';
+        if(c == EOF) {
+            break;
         }
 
-        /* Convert the input to an integer */
-        char *end;
-        errno = 0;
+        message[digits] = c;
+        message[digits+1] = '\0';
 
-        long grade = strtol(line, &end, 10);
-
-        /* Validate the input */
-        if (errno == ERANGE ||
-            end == line ||
-            end != line + length ||
-            grade < 0 ||
-            grade > 100) {
-
-            fprintf(stderr,
-                    "Error at line %zu: invalid input %s\n",
-                    line_number, line);
-
-            free(line);
-
-            if (file != stdin) {
-                fclose(file);
+        if(c == '\n') {
+            line++;
+            if(digits == 0) {
+                fseek(file, -1, SEEK_CUR); 
+                return err(file, line-1, ":Empty line"); //empty line
             }
-
-            return 1;
+            histogram[grade]++;
+            num_of_grades++;
+            digits = 0;
+            message[0] = '\0';
+            grade = 0;  
+            continue;         
         }
 
+        if(c >= '0' && c <= '9') {
+            grade = grade * 10 + (c - '0');
+            digits++;
+            if(digits > 4 || grade > 100) {
+                return err(file, line, message); //invalid grade
+            }
+        } else {
+            digits++;
+            return err(file, line, message); //invalid character
+        }
+    }
+
+    if (digits > 0) {
         histogram[grade]++;
         num_of_grades++;
     }
 
-    free(line);
+    mid_print(histogram, num_of_grades);
+    fclose(file);
+    return 0;
+}
 
-    int read_error = ferror(file);
-
-    if (file != stdin) {
+int err(FILE *file, int line, char *message) {
+    fprintf(stderr, "Error at line %d: invalid input %s", line, message);
+    char c = 0;
+    while((c = fgetc(file)) != EOF && c != '\n') {
+        fprintf(stderr, "%c", c);
+    }
+    fprintf(stderr, "\n");
+    if (file != NULL) {
         fclose(file);
     }
+    return 1;
+}
 
-    if (read_error || num_of_grades == 0) {
-        return 1;
-    }
-
-    /* Calculate the lower median position */
-    size_t median_position =
-        num_of_grades / 2 + num_of_grades % 2;
-
-    size_t cumulative = 0;
-
-    /* Find the median using the histogram */
-    for (int grade = 0; grade <= 100; grade++) {
-
-        cumulative += histogram[grade];
-
-        if (cumulative >= median_position) {
-            printf("%d\n", grade);
-            return 0;
+void mid_print(int *histogram, int num_of_grades) {
+    int count = 0;
+    for (int i = 0; i < 101; i++) {
+        count += histogram[i];
+        if (count > num_of_grades / 2) {
+            printf("%d\n", i);
+            break;
         }
     }
 
-    return 1;
 }
