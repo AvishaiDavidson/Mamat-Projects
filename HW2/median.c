@@ -1,99 +1,108 @@
+/*
+ * AI-generated test implementation.
+ * This code was generated solely to test the automated
+ * testing system of the course.
+ * It is not my original solution and is not intended
+ * to be submitted as my homework solution.
+ */
+
+#define _POSIX_C_SOURCE 200809L
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-int err(int line , FILE *file, char *message);
-void print_median(int *histogram, int num_of_grades);
+#include <errno.h>
+#include <sys/types.h>
 
 int main(int argc, char *argv[])
 {
+    FILE *file = stdin;
 
-    char *path;
-    size_t fsize =100;
-    if (argc >= 2 && argv[1] != "-") {
-        path = argv[1];
-    } else {     
-        getline(&path, &fsize, stdin);
-        path[strlen(path) - 1] = '\0'; // remove the newline character
-    }
+    /* Open the input file if necessary */
+    if (argc == 2 && strcmp(argv[1], "-") != 0) {
+        file = fopen(argv[1], "r");
 
-    FILE *file = fopen(path, "r");
-
-    int num_of_grades = 0;
-    int histogram[101] = {0}; // Initialize histogram array to 0
-    char c;
-    int digits = 0;
-    int grade = 0;
-    char *messege = malloc(5*sizeof(char)); // Allocate memory for the message
-
-    if(messege == NULL) {
-        fprintf(stderr, "Memory allocation failed\n");
-        free(messege);
-        fclose(file);
-        return 1;
-    }
-
-    messege[0] = '\0'; // Initialize the message string
-
-    while((c = fgetc(file)) != EOF) {
-        if(c == '\n') {
-            if(digits == 0) {
-                return err(num_of_grades + 1, file, "empty line");
-            }
-            messege[0] = '\0';
-            histogram[grade]++;
-            num_of_grades++;
-            grade = 0;
-            digits = 0;
-            continue;;
+        if (file == NULL) {
+            return 1;
         }
-    
-        if (c >= '0' && c <= '9') {
-            grade = grade * 10 + (c - '0');
-            digits++;
-            if (grade <= 100) {
-                messege[digits-1] = c;
-                messege[digits] = '\0';
-                continue;
-            }
-        }
-        messege[digits] = c;
-        messege[digits + 1] = '\0';
-        return err(num_of_grades + 1, file, messege);
     }
 
-    if (digits > 0) {
+    size_t histogram[101] = {0};
+    size_t num_of_grades = 0;
+    size_t line_number = 0;
+
+    char *line = NULL;
+    size_t capacity = 0;
+    ssize_t length;
+
+    /* Read and validate each line */
+    while ((length = getline(&line, &capacity, file)) != -1) {
+
+        line_number++;
+
+        /* Remove the newline character */
+        if (length > 0 && line[length - 1] == '\n') {
+            line[--length] = '\0';
+        }
+
+        /* Convert the input to an integer */
+        char *end;
+        errno = 0;
+
+        long grade = strtol(line, &end, 10);
+
+        /* Validate the input */
+        if (errno == ERANGE ||
+            end == line ||
+            end != line + length ||
+            grade < 0 ||
+            grade > 100) {
+
+            fprintf(stderr,
+                    "Error at line %zu: invalid input %s\n",
+                    line_number, line);
+
+            free(line);
+
+            if (file != stdin) {
+                fclose(file);
+            }
+
+            return 1;
+        }
+
         histogram[grade]++;
         num_of_grades++;
     }
 
-    print_median(histogram, num_of_grades);
-    free(messege);
-    fclose(file);
-    return 0;
-}
+    free(line);
 
-int err(int line, FILE *file, char *message) {
-    int c;
+    int read_error = ferror(file);
 
-    fprintf(stderr, "Error at line %d: invalid input %s", line, message);
-
-    while ((c = fgetc(file)) != EOF && c != '\n') {
-        fputc(c, stderr);
+    if (file != stdin) {
+        fclose(file);
     }
-    free(message);
-    fclose(file);
-    return 1;
-}
 
-void print_median(int *histogram, int num_of_grades) {
-    int count = 0;
-    int med_grade = 0;
-    for (int i = 100; i >= 0; i--) {
-        count += histogram[i];
-        if (count > (num_of_grades / 2)) {
-            med_grade = i;
+    if (read_error || num_of_grades == 0) {
+        return 1;
+    }
+
+    /* Calculate the lower median position */
+    size_t median_position =
+        num_of_grades / 2 + num_of_grades % 2;
+
+    size_t cumulative = 0;
+
+    /* Find the median using the histogram */
+    for (int grade = 0; grade <= 100; grade++) {
+
+        cumulative += histogram[grade];
+
+        if (cumulative >= median_position) {
+            printf("%d\n", grade);
+            return 0;
         }
-
     }
-    fprintf(stdout,"%d", med_grade);
+
+    return 1;
 }
