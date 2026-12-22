@@ -1,6 +1,5 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 
 int get_line(char **buf, FILE *file);
 int match(char *text, char *regex);
@@ -8,10 +7,13 @@ int matchhere(char *text, char *regex);
 int matchstar(char *text, char c, char *regex);
 
 int main(int argc, char *argv[]) {
-    FILE *file = stdin;
+    if (argc != 3) {
+        return 1;
+    }
 
-    // Use stdin by default, or open the given file
-    if (argc >= 2 && strcmp(argv[1], "-") != 0) {
+    // Only a single dash means stdin
+    FILE *file = stdin;
+    if (argv[1][0] != '-' || argv[1][1] != '\0') {
         file = fopen(argv[1], "r");
         if (file == NULL) {
             return 1;
@@ -19,77 +21,64 @@ int main(int argc, char *argv[]) {
     }
 
     char *buf = NULL;
-    int len;
 
     // Read each line and print it if it matches the regex
-    while ((len = get_line(&buf, file)) != -1) {
-        if(match(buf, argv[2]) == 1) {
-            fprintf(stdout,"%s\n",buf);
+    while (get_line(&buf, file) != -1) {
+        if (match(buf, argv[2])) {
+            puts(buf);
         }
     }
-
     free(buf);
 
-    // Check if the reading stopped because of an error
-    if (!feof(file) || ferror(file)) {
-        //free(buf);
-
-        if (file != stdin) {
-           fclose(file);
-        }
-
-        return 1;
-    }
-
-    //free(buf);
-
-    // Close the file only if it is not stdin
+    int status = !feof(file) || ferror(file);
     if (file != stdin) {
         fclose(file);
     }
-
-    return 0;
+    return status;
 }
 
 
-// Read a full line without a fixed length limit
+// Read one line, excluding the newline from the returned length
 int get_line(char **buf, FILE *file)
 {
+    int c = fgetc(file);
+    if (c == EOF) {
+        return -1;
+    }
+
     size_t len = 0;
-    size_t size = 0;
+    size_t size = 100;
+    char *temp = realloc(*buf, size);
+    if (temp == NULL) {
+        return -1;
+    }
+    *buf = temp;
 
-    while (1) {
-        // Increase the buffer size by 100 bytes each time
-        size += 100;
-
-        char *temp = realloc(*buf, size);
-
-        // Keep the original pointer if realloc fails
-        if (temp == NULL) {
+    while (c != '\n' && c != EOF) {
+        // The returned length must fit in a signed int
+        if (len == (unsigned int)-1 / 2) {
             return -1;
         }
 
-        *buf = temp;
-
-        // Continue reading from where the previous read stopped
-        if (fgets(*buf + len, 100, file) == NULL) {
-            if (ferror(file) || len == 0) {
+        // Leave room for both the next character and the terminator
+        if (len + 1 == size) {
+            size *= 2;
+            temp = realloc(*buf, size);
+            if (temp == NULL) {
                 return -1;
             }
-
-            // Handle the last line if it has no newline
-            return (int)len;
+            *buf = temp;
         }
 
-        // Add the number of new characters to the total length
-        len += strlen(*buf + len);
-
-        // Remove the newline and return the length of the line
-        if (len > 0 && (*buf)[len - 1] == '\n') {
-            (*buf)[len - 1] = '\0';
-            return (int)(len - 1);
-        }
+        (*buf)[len++] = (char)c;
+        c = fgetc(file);
     }
+
+    if (ferror(file)) {
+        return -1;
+    }
+    (*buf)[len] = '\0';
+    return (int)len;
 }
 
 
