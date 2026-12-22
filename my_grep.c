@@ -1,6 +1,5 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 
 int get_line(char **buf, FILE *file);
 int match(char *text, char *regex);
@@ -8,10 +7,14 @@ int matchhere(char *text, char *regex);
 int matchstar(char *text, char c, char *regex);
 
 int main(int argc, char *argv[]) {
+    if (argc != 3) {
+        return 1;
+    }
+
     FILE *file = stdin;
 
-    // Use stdin by default, or open the given file
-    if (argc >= 2 && strcmp(argv[1], "-") != 0) {
+    // Only a single dash means stdin.
+    if (argv[1][0] != '-' || argv[1][1] != '\0') {
         file = fopen(argv[1], "r");
         if (file == NULL) {
             return 1;
@@ -81,13 +84,13 @@ int get_line(char **buf, FILE *file)
             return (int)len;
         }
 
-        // Add the number of new characters to the total length
-        len += strlen(*buf + len);
-
-        // Remove the newline and return the length of the line
-        if (len > 0 && (*buf)[len - 1] == '\n') {
-            (*buf)[len - 1] = '\0';
-            return (int)(len - 1);
+        // Scan only the characters added by this call to fgets.
+        while ((*buf)[len] != '\0') {
+            if ((*buf)[len] == '\n') {
+                (*buf)[len] = '\0';
+                return (int)len;
+            }
+            len++;
         }
     }
 }
