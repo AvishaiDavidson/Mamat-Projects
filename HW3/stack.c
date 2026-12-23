@@ -105,3 +105,22 @@ bool stack_is_empty(Stack s)
     }
     return false;
 }
+
+size_t stack_capacity(Stack s)
+{
+    if( s == NULL) {
+        return 0;
+    }
+
+    return (s -> max_size - stack_size(s));
+}
+
+void stack_print(Stack s)
+{
+    if(s == NULL || stack_is_empty(s)) {
+        return;
+    }
+    for(size_t i = s -> num_of_elements; i > 0 ; i--) {
+        s -> print((s -> stack_bottom[i-1]));
+    }
+}
