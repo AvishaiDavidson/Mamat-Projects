@@ -5,6 +5,7 @@
 
 typedef enum result Result;
 
+// The top element is at index num_of_elements - 1
 struct stack
 {
     elem_t *stack_bottom;
@@ -27,6 +28,8 @@ Stack stack_create(size_t max_size,
     if(new_stack == NULL) {
         return NULL;
     }
+
+    // Allocate space for all the pointers at once
     new_stack -> max_size = max_size;
     new_stack -> stack_bottom = malloc(max_size * sizeof(elem_t));
     if(new_stack -> stack_bottom == NULL) {
@@ -45,6 +48,8 @@ Result stack_destroy(Stack s)
     if(s == NULL) {
         return FAIL;
     }
+
+    // Free only the elements still in the stack
     for(size_t i = 0 ; i < s -> num_of_elements ; i++) {
         s -> destroy(s -> stack_bottom[i]);
     }
@@ -97,6 +102,7 @@ size_t stack_size(Stack s)
 
 bool stack_is_empty(Stack s)
 {
+    // Check for NULL first since stack_size(NULL) also returns 0
     if(s == NULL){
         return false;
     }
@@ -120,6 +126,8 @@ void stack_print(Stack s)
     if(s == NULL || stack_is_empty(s)) {
         return;
     }
+
+    // Print from top to bottom
     for(size_t i = s -> num_of_elements; i > 0 ; i--) {
         s -> print((s -> stack_bottom[i-1]));
     }

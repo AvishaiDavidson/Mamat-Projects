@@ -15,6 +15,8 @@ elem_t student_clone(elem_t e)
     if(clone_s == NULL) {
         return NULL;
     }
+
+    // Copy the name since main reuses the same buffer for each line
     clone_s -> name = malloc(strlen(s -> name) + 1);
     if(clone_s -> name == NULL){
         free(clone_s);
@@ -29,6 +31,7 @@ elem_t student_clone(elem_t e)
     return clone_s;
 }
 
+// Only use this on copies made by student_clone
 void student_destroy(elem_t e)
 {
     struct student *s = e;
@@ -45,5 +48,5 @@ void student_print(elem_t e)
     if(s == NULL || s -> name ==NULL){
         return;
     }
-    printf("student name: %s, age: %d, id: %s.\n", s -> name, s -> age, s-> id);
+    printf("student name: %s, age: %d, id: %d.\n", s -> name, s -> age, s-> id);
 }

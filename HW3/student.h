@@ -10,6 +10,7 @@ struct student {
     int id;
 };
 
+// Pass these functions to stack_create when storing students
 elem_t student_clone(elem_t e);
 
 void student_destroy(elem_t e);
