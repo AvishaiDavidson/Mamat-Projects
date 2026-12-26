@@ -15,20 +15,20 @@ typedef struct student {
     int id;
     float avrage;
     int num_courses;
-    struct list *courses; /* list of courses */
+    struct list *courses; 
 }Student;
 
 struct grades{
-    struct list *students; /* list of students */
+    struct list *students;
 };
 
 char* create_string(const char *str);
 Student* student_create(const char *name, int id);
 Course* course_create(const char *name, int grade);
-int student_clone(Student *src, Student **dst);
-void student_destroy(Student *student);
-int course_clone(Course *src, Course **dst);
-void course_destroy(Course *course);
+int student_clone(void *src, void **dst);
+void student_destroy(void *element);
+int course_clone(void *src, void **dst);
+void course_destroy(void *element);
 Student* find_student(struct grades *grades, int id);
 int course_exist(struct list *courses, const char *name);
 void print_student_efficient(Student *student);
@@ -218,60 +218,68 @@ Course* course_create(const char *name, int grade) {
     return course;
 }
 
-int student_clone(Student *src, Student **dst){
+int student_clone(void *src, void **dst) {
     if (src == NULL || dst == NULL) {
         return 1;
     }
 
-    *dst = student_create(src->name, src->id);
-    if (*dst == NULL) {
+    Student *student = src;
+    Student *copy = student_create(student->name, student->id);
+
+    if (copy == NULL) {
         return 1;
     }
-    (*dst)->avrage = src->avrage;
-    (*dst)->num_courses = src->num_courses;
-    struct iterator *it = list_begin(src->courses);
+
+    copy->avrage = student->avrage;
+    copy->num_courses = student->num_courses;
+
+    struct iterator *it = list_begin(student->courses);
+
     while (it != NULL) {
         Course *course = list_get(it);
 
-        if (list_push_back((*dst)->courses, course) != 0) {
-            student_destroy(*dst);
-            *dst = NULL;
+        if (list_push_back(copy->courses, course) != 0) {
+            student_destroy(copy);
             return 1;
         }
 
         it = list_next(it);
     }
+
+    *dst = copy;
     return 0;
 }
 
-void student_destroy(Student *student){
-    if (student == NULL) {
+void student_destroy(void *element) {
+    if (element == NULL) {
         return;
     }
+
+    Student *student = element;
 
     free(student->name);
     list_destroy(student->courses);
     free(student);
-    return;
 }
 
-int course_clone(Course *src, Course **dst){
+int course_clone(void *src, void **dst){
     if (src == NULL || dst == NULL) {
         return 1;
     }
-
-    *dst = course_create(src->name, src->grade);
+    Course *temp_course = (Course *)src;
+    *dst = course_create(temp_course->name, temp_course->grade);
     if (*dst == NULL) {
         return 1;
     }
     return 0;
 }
 
-void course_destroy(Course *course){
-    if (course == NULL) {
+void course_destroy(void *element){
+    if (element == NULL) {
         return;
     }
 
+    Course *course = (Course *)element;
     free(course->name);
     free(course);
 }
