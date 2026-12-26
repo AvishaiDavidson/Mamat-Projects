@@ -10,9 +10,11 @@ typedef struct course {
     int grade;
 }Course;
 
+// Two students can take the same course and have different grades.
 typedef struct student {
     char *name;
     int id;
+    // Keep the average here so calc-avg can skip the walk through the courses.
     float avrage;
     int num_courses;
     struct list *courses; 
@@ -40,6 +42,7 @@ struct grades* grades_init(){
         return NULL;
     }
 
+    // These callbacks are for students. The course callbacks go in student_create.
     grades->students = list_init(student_clone, student_destroy);
     if (grades->students == NULL) {
         free(grades);
@@ -55,6 +58,7 @@ void grades_destroy(struct grades *grades){
         return;
     }
 
+    // student_destroy takes care of the courses too.
     list_destroy(grades->students);
     free(grades);
     return;
@@ -66,6 +70,7 @@ int grades_add_student(struct grades *grades, const char *name, int id){
         return 1;
     }
 
+    // Names can repeat, IDs can't.
     if (find_student(grades, id) != NULL) {
         return 1;
     }
@@ -75,8 +80,9 @@ int grades_add_student(struct grades *grades, const char *name, int id){
         return 1;
     }
 
+    // print-all needs the students in the order they were added.
     int result = list_push_back(grades->students, temp_student);
-    student_destroy(temp_student); /* Free the temporary student */
+    student_destroy(temp_student); // We still own the temporary student, even if the insert failed.
     return result;
 }
 
@@ -91,6 +97,7 @@ int grades_add_grade(struct grades *grades,const char *name,int id,int grade) {
         return 1;
     }
 
+    // Only check this student's courses for duplicates.
     if (course_exist(student->courses, name) != 0) {
         return 1;
     }
@@ -101,12 +108,14 @@ int grades_add_grade(struct grades *grades,const char *name,int id,int grade) {
     }
 
     int result = list_push_back(student->courses, course);
-    course_destroy(course); /* Free the temporary course */
+    course_destroy(course); // The list made its own copy on success.
     
+    // A failed insert should leave both the count and the average unchanged.
     if (result != 0) {
         return 1;
     }
 
+    // Use the old count here since the average still covers the previous courses.
     float total = student->avrage * student->num_courses + grade;
     student->num_courses++;
     student->avrage = total / student->num_courses;
@@ -116,6 +125,7 @@ int grades_add_grade(struct grades *grades,const char *name,int id,int grade) {
 
 
 float grades_calc_avg(struct grades *grades, int id, char **out){
+    // Check out first since the error cases below write to *out.
     if (out == NULL) {
         return -1;
     }
@@ -131,6 +141,7 @@ float grades_calc_avg(struct grades *grades, int id, char **out){
         return -1;
     }
 
+    // The caller will free *out, so we can't just pass back student->name.
     *out = create_string(student->name);
     if (*out == NULL) {
         return -1;
@@ -159,6 +170,7 @@ int grades_print_all(struct grades *grades){
         return 1;
     }
 
+    // We already have the student here. Calling grades_print_student would search again.
     struct iterator *it = list_begin(grades->students);
     while (it != NULL) {
         Student *student = (Student *)list_get(it);
@@ -170,6 +182,7 @@ int grades_print_all(struct grades *grades){
 
 
 char* create_string(const char *str) {
+    // strlen skips the  '\0' at the end.
     char *copy = malloc(strlen(str) + 1);
     if (copy != NULL) {
         strcpy(copy, str);
@@ -191,10 +204,12 @@ Student* student_create(const char *name, int id) {
     }
 
     student->id = id;
+    // A student with no courses has an average of 0.
     student->avrage = 0;
     student->num_courses = 0;
     student->courses = list_init(course_clone, course_destroy);
     if (student->courses == NULL) {
+        // The name was already allocated before list_init failed.
         free(student->name);
         free(student);
         return NULL;
@@ -208,6 +223,7 @@ Course* course_create(const char *name, int grade) {
         return NULL;
     }
 
+    // The caller might reuse this buffer for the next coutse name.
     course->name = create_string(name);
     if (course->name == NULL) {
         free(course);
@@ -233,12 +249,14 @@ int student_clone(void *src, void **dst) {
     copy->avrage = student->avrage;
     copy->num_courses = student->num_courses;
 
+    // The new list starts empty. push_back calls course_clone for each course.
     struct iterator *it = list_begin(student->courses);
 
     while (it != NULL) {
         Course *course = list_get(it);
 
         if (list_push_back(copy->courses, course) != 0) {
+            // This also frees the courses we managed to copy so far.
             student_destroy(copy);
             return 1;
         }
@@ -246,6 +264,7 @@ int student_clone(void *src, void **dst) {
         it = list_next(it);
     }
 
+    // Only hand back the student once all the courses are copied.
     *dst = copy;
     return 0;
 }
@@ -266,6 +285,7 @@ int course_clone(void *src, void **dst){
     if (src == NULL || dst == NULL) {
         return 1;
     }
+    // course_create copies the name as well, so the original can be freed safely.
     Course *temp_course = (Course *)src;
     *dst = course_create(temp_course->name, temp_course->grade);
     if (*dst == NULL) {
@@ -284,6 +304,7 @@ void course_destroy(void *element){
     free(course);
 }
 
+// Returns the actual student in the list, so changes made through this pointer stick.
 Student* find_student(struct grades *grades, int id) {
     if (grades == NULL) {
         return NULL;
@@ -307,11 +328,11 @@ int course_exist(struct list *courses, const char *name) {
     while (it != NULL) {
         Course *course = (Course *)list_get(it);
         if (strcmp(course->name, name) == 0) {
-            return 1; /* Course exists */
+            return 1; // Same name, even if the strings have different addresses.
         }
         it = list_next(it);
     }
-    return 0; /* Course does not exist */
+    return 0; // No match
 }
 
 void print_student_efficient(Student *student) {
@@ -319,12 +340,14 @@ void print_student_efficient(Student *student) {
         return;
     }
 
+    // With no courses the line ends right after the colon.
     printf("%s %d:", student->name, student->id);
 
     struct iterator *it = list_begin(student->courses);
     while (it != NULL) {
         Course *course = (Course *)list_get(it);
         printf(" %s %d", course->name, course->grade);
+        // Look ahead so we don't leave a comma after the last course.
         it = list_next(it);
         if (it != NULL) {
             printf(",");
